@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { firstVisitEmail } from '../emails/firstVisitEmail.js'
+import { solarLeads } from '../data/solarLeads.js'
+import * as XLSX from 'xlsx'
 import Seo from '../components/seo/Seo'
 import {
   BarChart3,
@@ -234,6 +236,66 @@ const [clientName, setClientName] =
   
 const [clientEmail, setClientEmail] =
   useState('')
+const [campaignRows, setCampaignRows] = useState([])
+const [campaignSource, setCampaignSource] = useState('solar')
+const [campaignSending, setCampaignSending] = useState(false)
+const [campaignResult, setCampaignResult] = useState('')
+const [campaignSubject, setCampaignSubject] = useState('Propuesta de colaboración · Arcoplaza Asesores')
+const [campaignMessage, setCampaignMessage] = useState('')
+const [campaignChecked, setCampaignChecked] = useState(false)
+
+function loadSolarLeads() {
+  setCampaignRows(solarLeads.filter(x => x.email && !String(x.status || '').startsWith('NO ENVIAR')).map(x => ({
+    name: x.name, email: x.email, subject: x.subject, message: x.body, status: x.status, caution: x.caution, source: 'solar'
+  })))
+  setCampaignSource('solar')
+  setCampaignChecked(false)
+  setCampaignResult('')
+}
+
+async function importCampaignFile(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  try {
+    const data = await file.arrayBuffer()
+    const workbook = XLSX.read(data, { type: 'array' })
+    const sheet = workbook.Sheets[workbook.SheetNames[0]]
+    const records = XLSX.utils.sheet_to_json(sheet, { defval: '' })
+    const keys = Object.keys(records[0] || {})
+    const findKey = terms => keys.find(k => terms.some(t => k.toLocaleLowerCase('es').includes(t)))
+    const emailKey = findKey(['email', 'e-mail', 'correo', 'mail'])
+    const nameKey = findKey(['empresa', 'razón social', 'razon social', 'nombre', 'contacto'])
+    if (!emailKey) { setCampaignResult('No se ha encontrado una columna de email. Usa un encabezado que contenga email, correo o mail.'); return }
+    const rows = records.map(row => ({ name: String(row[nameKey] || ''), email: String(row[emailKey] || '').trim(), subject: campaignSubject, message: campaignMessage || customMessage, source: 'excel' }))
+      .filter(row => row.email)
+    const seen = new Set()
+    const unique = rows.filter(row => { const key = row.email.toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true })
+    setCampaignRows(unique)
+    setCampaignSource('excel')
+    setCampaignChecked(false)
+    setCampaignResult(`Importados ${unique.length} contactos únicos. ${rows.length - unique.length} duplicados internos descartados.`)
+  } catch (error) {
+    setCampaignResult('No se ha podido leer el archivo. Comprueba que sea un Excel o CSV válido.')
+  }
+  event.target.value = ''
+}
+
+async function sendCampaign() {
+  if (!campaignChecked || !campaignRows.length) return
+  setCampaignSending(true)
+  setCampaignResult('')
+  try {
+    const response = await fetch('/api/sendCommercialCampaign', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recipients: campaignRows, subject: campaignSubject, customMessage: campaignMessage || customMessage, marketPrice, marketComment })
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Error en el envío')
+    setCampaignResult(`Proceso finalizado: ${data.sent} enviados y ${data.failed} fallidos. Consulta el detalle en el CRM.`)
+  } catch (error) {
+    setCampaignResult(error.message || 'No se ha podido completar el envío.')
+  } finally { setCampaignSending(false) }
+}
 
 const [marketPrice, setMarketPrice] =
   useState('')
@@ -783,6 +845,31 @@ return (
           }
 
         </form>
+
+        <section className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold text-[#18375D]">Campañas · contactos y plantillas</h2>
+          <p className="mt-1 text-sm text-slate-600">Carga las fichas solares o importa un Excel/CSV. Revisa los destinatarios antes de enviar.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button type="button" onClick={loadSolarLeads} className="rounded-lg bg-[#18375D] px-4 py-2 text-sm font-medium text-white">Cargar fichas solares (99)</button>
+            <label className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Importar Excel / CSV
+              <input type="file" accept=".xlsx,.xls,.csv" onChange={importCampaignFile} className="hidden" />
+            </label>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <input value={campaignSubject} onChange={e => setCampaignSubject(e.target.value)} placeholder="Asunto de campaña" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <textarea value={campaignMessage} onChange={e => setCampaignMessage(e.target.value)} placeholder="Mensaje común (si se deja vacío, se utiliza la plantilla comercial actual)" rows={3} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div className="mt-4 max-h-64 overflow-auto rounded-lg border border-slate-200">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-slate-50"><tr><th className="p-2">Empresa / contacto</th><th className="p-2">Email</th><th className="p-2">Estado</th></tr></thead>
+              <tbody>{campaignRows.map((row, i) => <tr key={i} className="border-t border-slate-100"><td className="p-2">{row.name || '—'}</td><td className="p-2">{row.email}</td><td className="p-2">{row.status || 'Pendiente de revisión'}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">{campaignRows.length} destinatarios cargados. El Excel debe incluir una columna de email/correo/mail y, opcionalmente, empresa o nombre.</p>
+          <label className="mt-4 flex items-start gap-2 text-xs text-slate-600"><input type="checkbox" checked={campaignChecked} onChange={e => setCampaignChecked(e.target.checked)} className="mt-0.5" /> He revisado la lista, la legitimidad del contacto y las exclusiones aplicables. Confirmo que estos destinatarios pueden recibir esta comunicación.</label>
+          <button type="button" disabled={!campaignChecked || !campaignRows.length || campaignSending} onClick={sendCampaign} className="mt-4 rounded-lg bg-[#18375D] px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">{campaignSending ? 'Enviando campaña…' : `Enviar campaña a ${campaignRows.length} contactos`}</button>
+          {campaignResult && <p className="mt-3 text-sm text-slate-700">{campaignResult}</p>}
+        </section>
 
         <div
           className="

@@ -266,7 +266,7 @@ function loadSolarLeads() {
 }
 
 function parseCsv(text) {
-  const firstLine = text.split(/\\r?\\n/, 1)[0] || ''
+  const firstLine = text.split(/\r?\n/, 1)[0] || ''
   const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ','
   const rows = []
   let row = [], value = '', quoted = false
@@ -275,14 +275,14 @@ function parseCsv(text) {
     if (ch === '"' && quoted && text[i + 1] === '"') { value += '"'; i++ }
     else if (ch === '"') quoted = !quoted
     else if (ch === delimiter && !quoted) { row.push(value); value = '' }
-    else if ((ch === '\\n' || ch === '\\r') && !quoted) {
-      if (ch === '\\r' && text[i + 1] === '\\n') i++
+    else if ((ch === '\n' || ch === '\r') && !quoted) {
+      if (ch === '\r' && text[i + 1] === '\n') i++
       row.push(value); if (row.some(cell => cell.trim())) rows.push(row)
       row = []; value = ''
     } else value += ch
   }
   row.push(value); if (row.some(cell => cell.trim())) rows.push(row)
-  const headers = (rows.shift() || []).map(h => h.replace(/^\\uFEFF/, '').trim())
+  const headers = (rows.shift() || []).map(h => h.replace(/^\uFEFF/, '').trim())
   return rows.map(values => Object.fromEntries(headers.map((h, i) => [h, values[i] ?? ''])))
 }
 

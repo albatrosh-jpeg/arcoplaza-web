@@ -528,6 +528,9 @@ const finalMessage =
       'un contacto común'
     )
 
+const selectedSolarRow = campaignRows[campaignSelected]
+const solarPreviewHtml = selectedSolarRow?.source === 'solar' ? solarCampaignEmail({ name: selectedSolarRow.name, subject: selectedSolarRow.subject, headline: selectedSolarRow.headline, message: selectedSolarRow.message }) : ''
+
 const previewHtml = firstVisitEmail({
 
   clientName,
@@ -700,13 +703,14 @@ return (
     ">
 
       <div className="
-        max-w-7xl
+        w-full
+        max-w-[1600px]
         mx-auto
         grid
         grid-cols-1
-        lg:grid-cols-[320px_minmax(0,1fr)]
+        xl:grid-cols-[360px_minmax(0,1fr)]
         gap-10
-        lg:gap-6
+        xl:gap-8
         px-16
         py-12
         lg:px-0
@@ -914,7 +918,7 @@ return (
 
         </form>
 
-        <section className="lg:col-span-2 w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="xl:col-span-2 w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-[#18375D]">Campañas · contactos y plantillas</h2>
           <p className="mt-1 text-sm text-slate-600">Carga las fichas solares o importa un Excel/CSV. Revisa los destinatarios antes de enviar.</p>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -942,6 +946,10 @@ return (
               <label className="block text-xs font-medium text-slate-600">Texto del mensaje<textarea rows={10} value={campaignRows[campaignSelected].message || ''} onChange={e => updateCampaignRow(campaignSelected,{message:e.target.value})} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
               <p className="text-xs leading-relaxed text-amber-800">{campaignRows[campaignSelected].caution}</p>
               <button type="button" onClick={() => {const row=campaignRows[campaignSelected];const next={...campaignEdits,[row.id]:{subject:row.subject,headline:row.headline,body:row.message}};setCampaignEdits(next);localStorage.setItem('arcoplaza-solar-editor-v4',JSON.stringify(next));setCampaignResult('Cambios guardados en este navegador para esta ficha.')}} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Guardar cambios de esta ficha</button>
+              <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
+                <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">Vista previa · diseño solar original</div>
+                <iframe title="Vista previa del correo solar" srcDoc={solarPreviewHtml} className="block h-[760px] w-full bg-white" />
+              </div>
             </div>}
           </div>}
           <div className="mt-4 max-h-64 overflow-auto rounded-lg border border-slate-200">

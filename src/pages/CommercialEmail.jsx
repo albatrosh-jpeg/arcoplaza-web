@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { firstVisitEmail } from '../emails/firstVisitEmail.js'
 import { solarLeads } from '../data/solarLeads.js'
-import * as XLSX from 'xlsx'
 import Seo from '../components/seo/Seo'
 import {
   BarChart3,
@@ -258,6 +257,8 @@ async function importCampaignFile(event) {
   if (!file) return
   try {
     const data = await file.arrayBuffer()
+    const XLSX = window.XLSX
+    if (!XLSX) throw new Error('No se ha cargado el lector Excel. Recarga la página e inténtalo de nuevo.')
     const workbook = XLSX.read(data, { type: 'array' })
     const sheet = workbook.Sheets[workbook.SheetNames[0]]
     const records = XLSX.utils.sheet_to_json(sheet, { defval: '' })

@@ -6,7 +6,7 @@ function stripSignoff(raw) {
   return String(raw || '').replace(/\r/g, '').trim().replace(/\n+Un saludo,?\s*\n\s*(?:Enrique\s*\n\s*)?(?:Arcoplaza Asesores|Equipo Arcoplaza Asesores)\s*$/i, '').trim();
 }
 function renderBody(raw) {
-  return stripSignoff(raw).split(/\n\s*\n/).filter(p => p.trim()).map(p => \`<p style="margin:0 0 21px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.75;color:#354956;">\${renderInline(p.trim()).replace(/\n/g,'<br>')}</p>\`).join('');
+  return stripSignoff(raw).split(/\n\s*\n/).filter(p => p.trim()).map(p => `<p style="margin:0 0 21px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.75;color:#354956;">${renderInline(p.trim()).replace(/\n/g,'<br>')}</p>`).join('');
 }
 export function solarCampaignEmail({ name = 'Empresa', subject = '', headline = '', message = '' } = {}) {
 

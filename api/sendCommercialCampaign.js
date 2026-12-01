@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   try {
     const { recipients = [], subject, customMessage, marketPrice, marketComment } = req.body || {}
     if (!Array.isArray(recipients) || recipients.length === 0) return res.status(400).json({ error: 'No hay destinatarios.' })
-    if (recipients.length > 50) return res.status(400).json({ error: 'Máximo 50 destinatarios por campaña. Divide la lista en varios envíos.' })
+    if (recipients.length > 10) return res.status(400).json({ error: 'Máximo 10 destinatarios por campaña. Divide la lista en varios envíos.' })
     if (!subject && recipients.some(r => r.source !== 'solar')) return res.status(400).json({ error: 'Falta el asunto de campaña.' })
     if (!customMessage && recipients.some(r => r.source !== 'solar' && !r.message)) return res.status(400).json({ error: 'Falta el mensaje de campaña.' })
     const seen = new Set()

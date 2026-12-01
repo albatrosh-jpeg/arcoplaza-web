@@ -25,8 +25,7 @@
     "react-router-dom": "^7.15.1",
     "recharts": "^3.8.1",
     "resend": "^6.12.3",
-    "workflow": "^4.2.5",
-    "xlsx": "^0.18.5"
+    "workflow": "^4.2.5"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.0",

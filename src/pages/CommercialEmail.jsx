@@ -811,30 +811,31 @@ return (
             Preview email
           </div>
 
-          <DesktopEmailPreview
-            clientName={clientName}
-            finalMessage={finalMessage}
-            marketPrice={
-              marketPrice ||
-              (
-                marketPriceLoading
-                  ? '...'
-                  : '--'
-              )
-            }
-            marketComment={marketComment}
-          />
+          
+          {/* Keep the previous component mounted but hidden while the shared
+              email HTML becomes the only preview and sending source. */}
+          <div className="hidden" aria-hidden="true">
+            <DesktopEmailPreview
+              clientName={clientName}
+              finalMessage={finalMessage}
+              marketPrice={
+                marketPrice ||
+                (
+                  marketPriceLoading
+                    ? '...'
+                    : '--'
+                )
+              }
+              marketComment={marketComment}
+            />
+          </div>
 
           <iframe
             title="email-preview"
             srcDoc={previewHtml}
-            className="
-              w-full
-              h-[900px]
-              bg-white
-              lg:hidden
-            "
+            className="block w-full h-[1600px] lg:h-[1120px] border-0 bg-white"
           />
+
 
         </div>
 

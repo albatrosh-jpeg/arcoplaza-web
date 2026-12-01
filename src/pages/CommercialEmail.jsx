@@ -392,8 +392,8 @@ async function sendCampaign() {
   setCampaignResult('')
   let totalSent = 0, totalFailed = 0, totalCrmErrors = 0
   try {
-    for (let offset = 0; offset < campaignRows.length; offset += 50) {
-      const batch = campaignRows.slice(offset, offset + 50)
+    for (let offset = 0; offset < campaignRows.length; offset += 10) {
+      const batch = campaignRows.slice(offset, offset + 10)
       const response = await fetch('/api/sendCommercialCampaign', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ recipients: batch, subject: campaignSubject, customMessage: campaignMessage || customMessage, marketPrice, marketComment })

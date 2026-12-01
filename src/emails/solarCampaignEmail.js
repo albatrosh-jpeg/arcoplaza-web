@@ -1,16 +1,15 @@
-
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const renderInline = value => escapeHTML(value)
-  .replace(/\\[([^]\\n]+)\\]\\((https:\\/\\/www\\.quanticarenovables\\.com\\/proyectos\\/)\\)/g, '<a href="$2" target="_blank" style="color:#27718a;text-decoration:underline;">$1</a>')
-  .replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>');
+  .replace(/\[([^\]\n]+)\]\((https:\/\/www\.quanticarenovables\.com\/proyectos\/)\)/g, '<a href="$2" target="_blank" style="color:#27718a;text-decoration:underline;">$1</a>')
+  .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 function stripSignoff(raw) {
-  return String(raw || '').replace(/\\r/g, '').trim().replace(/\\n+Un saludo,?\\s*\\n\\s*(?:Enrique\\s*\\n\\s*)?(?:Arcoplaza Asesores|Equipo Arcoplaza Asesores)\\s*$/i, '').trim();
+  return String(raw || '').replace(/\r/g, '').trim().replace(/\n+Un saludo,?\s*\n\s*(?:Enrique\s*\n\s*)?(?:Arcoplaza Asesores|Equipo Arcoplaza Asesores)\s*$/i, '').trim();
 }
 function renderBody(raw) {
-  return stripSignoff(raw).split(/\\n\\s*\\n/).filter(p => p.trim()).map(p => `<p style="margin:0 0 21px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.75;color:#354956;">${renderInline(p.trim()).replace(/\\n/g,'<br>')}</p>`).join('');
+  return stripSignoff(raw).split(/\n\s*\n/).filter(p => p.trim()).map(p => \`<p style="margin:0 0 21px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.75;color:#354956;">\${renderInline(p.trim()).replace(/\n/g,'<br>')}</p>\`).join('');
 }
 export function solarCampaignEmail({ name = 'Empresa', subject = '', headline = '', message = '' } = {}) {
- const name=name || 'Empresa';
+
  const head=String(headline || '').trim()||'Energía solar para vuestras instalaciones';
  const body=renderBody(message);
  const preheader=`Una propuesta para conversar sobre energía solar con ${name}`;

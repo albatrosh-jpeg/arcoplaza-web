@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { firstVisitEmail } from '../emails/firstVisitEmail.js'
+import { solarCampaignEmail } from '../emails/solarCampaignEmail.js'
 import { solarLeads } from '../data/solarLeads.js'
 import Seo from '../components/seo/Seo'
 import {
@@ -344,19 +345,26 @@ async function sendCampaign() {
   if (!campaignChecked || !campaignRows.length) return
   setCampaignSending(true)
   setCampaignResult('')
+  let totalSent = 0, totalFailed = 0, totalCrmErrors = 0
   try {
-    const response = await fetch('/api/sendCommercialCampaign', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ recipients: campaignRows, subject: campaignSubject, customMessage: campaignMessage || customMessage, marketPrice, marketComment })
-    })
-    const data = await response.json()
-    if (!response.ok) throw new Error(data.error || 'Error en el envío')
-    setCampaignResult(`Proceso finalizado: ${data.sent} enviados y ${data.failed} fallidos. Consulta el detalle en el CRM.`)
+    for (let offset = 0; offset < campaignRows.length; offset += 50) {
+      const batch = campaignRows.slice(offset, offset + 50)
+      const response = await fetch('/api/sendCommercialCampaign', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipients: batch, subject: campaignSubject, customMessage: campaignMessage || customMessage, marketPrice, marketComment })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Error en el envío')
+      totalSent += data.sent || 0
+      totalFailed += data.failed || 0
+      totalCrmErrors += data.crmFailures?.length || 0
+      setCampaignResult(`Procesados ${Math.min(offset + batch.length, campaignRows.length)} de ${campaignRows.length}. ${totalSent} enviados; ${totalFailed} fallidos; ${totalCrmErrors} incidencias de registro CRM.`)
+    }
+    setCampaignResult(`Proceso finalizado: ${totalSent} enviados, ${totalFailed} fallidos y ${totalCrmErrors} incidencias de registro CRM. Revisa el CRM antes de repetir cualquier envío.`)
   } catch (error) {
-    setCampaignResult(error.message || 'No se ha podido completar el envío.')
+    setCampaignResult(`Proceso interrumpido: ${error.message}. Ya se habían enviado ${totalSent} correos; no repitas la campaña completa sin revisar el CRM.`)
   } finally { setCampaignSending(false) }
 }
-
 const [marketPrice, setMarketPrice] =
   useState('')
 

@@ -257,7 +257,7 @@ function updateCampaignRow(index, changes) {
 async function copySolarRich() {
   const row = campaignRows[campaignSelected]
   if (!row || row.source !== 'solar') return
-  const plain = String(row.message || '').replace(/\\*\\*/g, '').replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, '$1 ($2)')
+  const plain = String(row.message || '').replace(/\*\*/g, '').replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1 ($2)')
   try {
     if (navigator.clipboard?.write && window.ClipboardItem) {
       await navigator.clipboard.write([new ClipboardItem({

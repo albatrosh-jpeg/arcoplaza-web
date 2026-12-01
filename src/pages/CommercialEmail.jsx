@@ -254,6 +254,51 @@ function updateCampaignRow(index, changes) {
   setCampaignChecked(false)
 }
 
+async function copySolarRich() {
+  const row = campaignRows[campaignSelected]
+  if (!row || row.source !== 'solar') return
+  const plain = String(row.message || '').replace(/\\*\\*/g, '').replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, '$1 ($2)')
+  try {
+    if (navigator.clipboard?.write && window.ClipboardItem) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([solarPreviewHtml], { type: 'text/html' }),
+        'text/plain': new Blob([plain], { type: 'text/plain' })
+      })])
+    } else {
+      await navigator.clipboard.writeText(plain)
+    }
+    setCampaignResult('Correo solar copiado. Puedes pegarlo en Gmail u Outlook.')
+  } catch {
+    setCampaignResult('El navegador no ha permitido copiar el formato. Utiliza «Guardar HTML».')
+  }
+}
+
+async function copySolarSubject() {
+  const row = campaignRows[campaignSelected]
+  if (!row) return
+  try {
+    await navigator.clipboard.writeText(row.subject || '')
+    setCampaignResult('Asunto copiado.')
+  } catch {
+    setCampaignResult('No se ha podido copiar el asunto desde este navegador.')
+  }
+}
+
+function downloadSolarHtml() {
+  const row = campaignRows[campaignSelected]
+  if (!row || !solarPreviewHtml) return
+  const blob = new Blob([solarPreviewHtml], { type: 'text/html;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `arcoplaza-${String(row.id || row.name || 'solar').toLowerCase().replace(/[^a-z0-9-]+/g, '-')}-correo.html`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+  setCampaignResult('Archivo HTML descargado. No se ha enviado ningún correo.')
+}
+
 function loadSolarLeads() {
   const rows = solarLeads.filter(x => x.email && !String(x.status || '').startsWith('NO ENVIAR')).map(x => {
     const edit = campaignEdits[x.id] || {}
@@ -944,6 +989,11 @@ return (
               <label className="block text-xs font-medium text-slate-600">Texto del mensaje<textarea rows={10} value={campaignRows[campaignSelected].message || ''} onChange={e => updateCampaignRow(campaignSelected,{message:e.target.value})} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
               <p className="text-xs leading-relaxed text-amber-800">{campaignRows[campaignSelected].caution}</p>
               <button type="button" onClick={() => {const row=campaignRows[campaignSelected];const next={...campaignEdits,[row.id]:{subject:row.subject,headline:row.headline,body:row.message}};setCampaignEdits(next);localStorage.setItem('arcoplaza-solar-editor-v4',JSON.stringify(next));setCampaignResult('Cambios guardados en este navegador para esta ficha.')}} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Guardar cambios de esta ficha</button>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={copySolarRich} className="rounded-lg bg-[#18375D] px-3 py-2 text-xs font-semibold text-white">Copiar correo con diseño</button>
+                <button type="button" onClick={copySolarSubject} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium">Copiar asunto</button>
+                <button type="button" onClick={downloadSolarHtml} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium">Guardar correo HTML</button>
+              </div>
               <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
                 <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">Vista previa · diseño solar original</div>
                 <iframe title="Vista previa del correo solar" srcDoc={solarPreviewHtml} className="block h-[760px] w-full bg-white" />

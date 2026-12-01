@@ -696,10 +696,10 @@ return (
     <div className="
       min-h-screen
       bg-white
-      px-16
-      py-16
-      lg:px-6
-      lg:py-4
+      px-4
+      py-6
+      sm:px-6
+      lg:py-6
     ">
 
       <div className="
@@ -711,10 +711,8 @@ return (
         xl:grid-cols-[360px_minmax(0,1fr)]
         gap-10
         xl:gap-8
-        px-16
-        py-12
-        lg:px-0
-        lg:py-0
+        px-0
+        py-0
       ">
  
         <div className="lg:hidden">

@@ -242,43 +242,102 @@ const [campaignResult, setCampaignResult] = useState('')
 const [campaignSubject, setCampaignSubject] = useState('Propuesta de colaboración · Arcoplaza Asesores')
 const [campaignMessage, setCampaignMessage] = useState('')
 const [campaignChecked, setCampaignChecked] = useState(false)
+const [campaignSelected, setCampaignSelected] = useState(0)
+const [campaignSearch, setCampaignSearch] = useState('')
+const [campaignEdits, setCampaignEdits] = useState(() => {
+  try { return JSON.parse(localStorage.getItem('arcoplaza-solar-editor-v4') || '{}') } catch { return {} }
+})
+
+function updateCampaignRow(index, changes) {
+  setCampaignRows(rows => rows.map((row, i) => i === index ? { ...row, ...changes } : row))
+  setCampaignChecked(false)
+}
 
 function loadSolarLeads() {
-  setCampaignRows(solarLeads.filter(x => x.email && !String(x.status || '').startsWith('NO ENVIAR')).map(x => ({
-    name: x.name, email: x.email, subject: x.subject, message: x.body, status: x.status, caution: x.caution, source: 'solar'
-  })))
+  const rows = solarLeads.filter(x => x.email && !String(x.status || '').startsWith('NO ENVIAR')).map(x => {
+    const edit = campaignEdits[x.id] || {}
+    return { id: x.id, name: x.name, email: x.email, subject: edit.subject ?? x.subject, headline: edit.headline ?? x.headline, message: edit.body ?? x.body, status: x.status, caution: x.caution, approach: x.approach, url: x.url, source: 'solar' }
+  })
+  setCampaignRows(rows)
+  setCampaignSelected(0)
   setCampaignSource('solar')
   setCampaignChecked(false)
-  setCampaignResult('')
+  setCampaignResult(`Cargadas ${rows.length} fichas con correo. Las fichas sin dirección y las marcadas «NO ENVIAR» quedan excluidas.`)
+}
+
+function parseCsv(text) {
+  const firstLine = text.split(/\\r?\\n/, 1)[0] || ''
+  const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ','
+  const rows = []
+  let row = [], value = '', quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '"' && quoted && text[i + 1] === '"') { value += '"'; i++ }
+    else if (ch === '"') quoted = !quoted
+    else if (ch === delimiter && !quoted) { row.push(value); value = '' }
+    else if ((ch === '\\n' || ch === '\\r') && !quoted) {
+      if (ch === '\\r' && text[i + 1] === '\\n') i++
+      row.push(value); if (row.some(cell => cell.trim())) rows.push(row)
+      row = []; value = ''
+    } else value += ch
+  }
+  row.push(value); if (row.some(cell => cell.trim())) rows.push(row)
+  const headers = (rows.shift() || []).map(h => h.replace(/^\\uFEFF/, '').trim())
+  return rows.map(values => Object.fromEntries(headers.map((h, i) => [h, values[i] ?? ''])))
+}
+
+async function ensureXlsx() {
+  if (window.XLSX) return window.XLSX
+  await new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+    script.onload = resolve
+    script.onerror = () => reject(new Error('No se pudo cargar el lector Excel. Para CSV, la importación funciona sin esta librería.'))
+    document.head.appendChild(script)
+  })
+  if (!window.XLSX) throw new Error('El lector Excel no está disponible.')
+  return window.XLSX
 }
 
 async function importCampaignFile(event) {
   const file = event.target.files?.[0]
   if (!file) return
   try {
-    const data = await file.arrayBuffer()
-    const XLSX = window.XLSX
-    if (!XLSX) throw new Error('No se ha cargado el lector Excel. Recarga la página e inténtalo de nuevo.')
-    const workbook = XLSX.read(data, { type: 'array' })
-    const sheet = workbook.Sheets[workbook.SheetNames[0]]
-    const records = XLSX.utils.sheet_to_json(sheet, { defval: '' })
+    let records
+    if (file.name.toLowerCase().endsWith('.csv')) {
+      records = parseCsv(await file.text())
+    } else {
+      const XLSX = await ensureXlsx()
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+      records = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' })
+    }
     const keys = Object.keys(records[0] || {})
-    const findKey = terms => keys.find(k => terms.some(t => k.toLocaleLowerCase('es').includes(t)))
-    const emailKey = findKey(['email', 'e-mail', 'correo', 'mail'])
-    const nameKey = findKey(['empresa', 'razón social', 'razon social', 'nombre', 'contacto'])
-    if (!emailKey) { setCampaignResult('No se ha encontrado una columna de email. Usa un encabezado que contenga email, correo o mail.'); return }
-    const rows = records.map(row => ({ name: String(row[nameKey] || ''), email: String(row[emailKey] || '').trim(), subject: campaignSubject, message: campaignMessage || customMessage, source: 'excel' }))
-      .filter(row => row.email)
+    const normalized = key => key.toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+    const findKey = terms => keys.find(k => terms.some(t => normalized(k).includes(t)))
+    const emailKey = findKey(['email', 'correo', 'mail'])
+    const companyKey = findKey(['empresa', 'razonsocial', 'compania', 'sociedad'])
+    const personKey = findKey(['nombre', 'contacto', 'persona'])
+    if (!emailKey) throw new Error('No se ha encontrado una columna de email. Usa un encabezado que contenga EMAIL, CORREO o MAIL.')
+    const rows = records.map(row => ({
+      name: String((companyKey && row[companyKey]) || (personKey && row[personKey]) || '').trim(),
+      contactName: String((personKey && row[personKey]) || '').trim(),
+      email: String(row[emailKey] || '').trim(),
+      subject: campaignSubject,
+      message: campaignMessage || customMessage,
+      source: 'excel'
+    })).filter(row => row.email)
     const seen = new Set()
     const unique = rows.filter(row => { const key = row.email.toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true })
     setCampaignRows(unique)
+    setCampaignSelected(0)
     setCampaignSource('excel')
     setCampaignChecked(false)
     setCampaignResult(`Importados ${unique.length} contactos únicos. ${rows.length - unique.length} duplicados internos descartados.`)
   } catch (error) {
-    setCampaignResult('No se ha podido leer el archivo. Comprueba que sea un Excel o CSV válido.')
+    setCampaignResult(error.message || 'No se ha podido leer el archivo. Comprueba que sea un Excel o CSV válido.')
+  } finally {
+    event.target.value = ''
   }
-  event.target.value = ''
 }
 
 async function sendCampaign() {
@@ -847,7 +906,7 @@ return (
 
         </form>
 
-        <section className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="lg:col-span-2 w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-[#18375D]">Campañas · contactos y plantillas</h2>
           <p className="mt-1 text-sm text-slate-600">Carga las fichas solares o importa un Excel/CSV. Revisa los destinatarios antes de enviar.</p>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -860,10 +919,27 @@ return (
             <input value={campaignSubject} onChange={e => setCampaignSubject(e.target.value)} placeholder="Asunto de campaña" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             <textarea value={campaignMessage} onChange={e => setCampaignMessage(e.target.value)} placeholder="Mensaje común (si se deja vacío, se utiliza la plantilla comercial actual)" rows={3} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
+          {campaignSource === 'solar' && campaignRows.length > 0 && <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(230px,0.8fr)_minmax(0,1.5fr)]">
+            <div className="min-w-0">
+              <label className="mb-2 block text-sm font-medium text-slate-700">Buscar y seleccionar ficha</label>
+              <input value={campaignSearch} onChange={e => setCampaignSearch(e.target.value)} placeholder="Buscar empresa o código…" className="mb-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <div className="max-h-72 overflow-auto rounded-lg border border-slate-200">
+                {campaignRows.map((row, i) => ({...row, index:i})).filter(row => (row.name+' '+row.id).toLocaleLowerCase('es').includes(campaignSearch.toLocaleLowerCase('es'))).map(row => <button type="button" key={row.id} onClick={() => setCampaignSelected(row.index)} className={`block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-slate-50 ${campaignSelected===row.index?'bg-blue-50 text-[#18375D] font-semibold':''}`}><span className="block">{row.name}</span><span className="text-xs text-slate-500">{row.id} · {row.email}</span></button>)}
+              </div>
+            </div>
+            {campaignRows[campaignSelected] && <div className="min-w-0 space-y-3 rounded-xl border border-slate-200 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-[#18375D]">Editar ficha individual</strong><span className="text-xs text-slate-500">{campaignRows[campaignSelected].approach}</span></div>
+              <label className="block text-xs font-medium text-slate-600">Asunto<input value={campaignRows[campaignSelected].subject || ''} onChange={e => updateCampaignRow(campaignSelected,{subject:e.target.value})} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <label className="block text-xs font-medium text-slate-600">Titular del correo<input value={campaignRows[campaignSelected].headline || ''} onChange={e => updateCampaignRow(campaignSelected,{headline:e.target.value})} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <label className="block text-xs font-medium text-slate-600">Texto del mensaje<textarea rows={10} value={campaignRows[campaignSelected].message || ''} onChange={e => updateCampaignRow(campaignSelected,{message:e.target.value})} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <p className="text-xs leading-relaxed text-amber-800">{campaignRows[campaignSelected].caution}</p>
+              <button type="button" onClick={() => {const row=campaignRows[campaignSelected];const next={...campaignEdits,[row.id]:{subject:row.subject,headline:row.headline,body:row.message}};setCampaignEdits(next);localStorage.setItem('arcoplaza-solar-editor-v4',JSON.stringify(next));setCampaignResult('Cambios guardados en este navegador para esta ficha.')}} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Guardar cambios de esta ficha</button>
+            </div>}
+          </div>}
           <div className="mt-4 max-h-64 overflow-auto rounded-lg border border-slate-200">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[620px] text-left text-xs">
               <thead className="sticky top-0 bg-slate-50"><tr><th className="p-2">Empresa / contacto</th><th className="p-2">Email</th><th className="p-2">Estado</th></tr></thead>
-              <tbody>{campaignRows.map((row, i) => <tr key={i} className="border-t border-slate-100"><td className="p-2">{row.name || '—'}</td><td className="p-2">{row.email}</td><td className="p-2">{row.status || 'Pendiente de revisión'}</td></tr>)}</tbody>
+              <tbody>{campaignRows.map((row, i) => <tr key={i} onClick={() => setCampaignSelected(i)} className={`cursor-pointer border-t border-slate-100 ${campaignSelected===i?'bg-blue-50':''}`}><td className="p-2">{row.name || '—'}</td><td className="p-2">{row.email}</td><td className="p-2">{row.status || 'Pendiente de revisión'}</td></tr>)}</tbody>
             </table>
           </div>
           <p className="mt-2 text-xs text-slate-500">{campaignRows.length} destinatarios cargados. El Excel debe incluir una columna de email/correo/mail y, opcionalmente, empresa o nombre.</p>

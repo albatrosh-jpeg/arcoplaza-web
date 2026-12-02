@@ -10,7 +10,7 @@ excerpt: Junto a Quántica Renovables, estudiamos cómo las empresas pueden
 date: 01/12/2026
 datePublished: 2026-12-01
 readTime: "6"
-image: /blog/zq_wluwfqgab0bk6xzzj7oxx9zo6vtpxvmrdvaruhcy9ilfiz9uwurt8opj9vbn3saodla4x7kevvqribf3z26-t3oskg_zft8gocfabrtfec30w4evvrogddwxdw2mm3yoe5qapveychqqv07zwims-mt3xkdc-s2cxfoisxwwclusv1j3d44r9yyw9jjol.jpg
+image: /blog/autoconsumo-industrial-ines-rosales-quantica.webp.jpg
 imageAlt: "\tInstalación fotovoltaica sobre la cubierta industrial de Inés
   Rosales realizada por Quántica Renovables"
 featured: true
@@ -19,10 +19,6 @@ seoDescription: "Descubre junto a Arcoplaza y Quántica cómo aprovechar la
   energía solar en tu empresa: instalación propia, autoconsumo sin inversión o
   alquiler de cubierta."
 ---
-
-
-Diciembre 2026 · 5 min lectura · Empresas
-
 Cuando visitamos una empresa para analizar sus costes energéticos, normalmente empezamos mirando sus facturas. Aunque últimamente también estamos dedicando bastante tiempo a mirar hacia arriba.
 
 Y es que muchas empresas disponen de una superficie de varios cientos o miles de metros cuadrados sobre sus cabezas a la que nunca han dado más uso que el de protegerse de la lluvia.
@@ -53,9 +49,7 @@ En sus instalaciones de Huévar del Aljarafe, en Sevilla, Quántica ha desarroll
 
 Os dejamos este vídeo, que permite conocer mucho mejor el proyecto de lo que podríamos hacerlo nosotros en unos cuantos párrafos.
 
-
 <iframe src="https://www.youtube-nocookie.com/embed/Q0lVGteS7Dw" title="Proyecto fotovoltaico de Quántica en Inés Rosales" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;" loading="lazy" allowfullscreen></iframe>
-
 
 Podéis conocer otros proyectos realizados por Quántica en su [web corporativa](https://www.quanticarenovables.com/proyectos/).
 
@@ -113,7 +107,7 @@ La superficie disponible, el estado de la cubierta y las posibilidades de conexi
 
 \[INSERTAR INFOGRAFÍA: UNA CUBIERTA, DISTINTAS POSIBILIDADES]
 
-![	Tres modalidades de energía solar para empresas: instalación propia, autoconsumo sin inversión inicial y alquiler de cubierta](/blog/cubierta-solar-distintas-posibilidades.png "Una cubierta, distintas posibilidades")
+![Tres modalidades de energía solar para empresas: instalación propia, autoconsumo sin inversión inicial y alquiler de cubierta](/blog/cubierta-solar-distintas-posibilidades.png "Una cubierta, distintas posibilidades")
 
 ## ¿Cómo sabemos qué opción os interesa más?
 
